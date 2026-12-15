@@ -1,20 +1,66 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import api, { getApiError } from '../api'
 import StudentForm from './StudentForm'
 import StudentTable from './StudentTable'
 
 function StudentDashboard({ onLogout }) {
   const [editingStudent, setEditingStudent] = useState(null)
   const [notice, setNotice] = useState('')
-  const students = []
+  const [error, setError] = useState('')
+  const [students, setStudents] = useState([])
+  const [loading, setLoading] = useState(true)
 
-  const handleSubmit = () => {
-    setNotice('Formulario listo para conectarse con el servicio de estudiantes.')
-    setEditingStudent(null)
+  const loadStudents = async () => {
+    try {
+      setLoading(true)
+      const response = await api.get('/students')
+      setStudents(response.data)
+    } catch (requestError) {
+      if (requestError.response?.status === 401) {
+        onLogout()
+        return
+      }
+      setError(getApiError(requestError, 'No se pudo cargar la lista de estudiantes.'))
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleDelete = (student) => {
+  useEffect(() => {
+    loadStudents()
+  }, [])
+
+  const handleSubmit = async (student) => {
+    setNotice('')
+    setError('')
+    try {
+      if (editingStudent) {
+        await api.put(`/students/${editingStudent.id}`, student)
+        setNotice('Estudiante actualizado correctamente.')
+      } else {
+        await api.post('/students', student)
+        setNotice('Estudiante registrado correctamente.')
+      }
+      setEditingStudent(null)
+      await loadStudents()
+      return true
+    } catch (requestError) {
+      setError(getApiError(requestError, 'Revisa los datos ingresados e inténtalo nuevamente.'))
+      return false
+    }
+  }
+
+  const handleDelete = async (student) => {
     if (window.confirm(`¿Eliminar a ${student.nombres} ${student.apellidos}?`)) {
-      setNotice('La eliminación se enviará al servicio de estudiantes.')
+      try {
+        setNotice('')
+        setError('')
+        await api.delete(`/students/${student.id}`)
+        setNotice('Estudiante eliminado correctamente.')
+        await loadStudents()
+      } catch (requestError) {
+        setError(getApiError(requestError, 'No se pudo eliminar el estudiante.'))
+      }
     }
   }
 
@@ -36,6 +82,7 @@ function StudentDashboard({ onLogout }) {
         </div>
 
         {notice && <p className="dashboard-notice">{notice}</p>}
+        {error && <p className="dashboard-error">{error}</p>}
 
         <section className="dashboard-grid">
           <StudentForm
@@ -43,7 +90,7 @@ function StudentDashboard({ onLogout }) {
             onSubmit={handleSubmit}
             onCancel={() => setEditingStudent(null)}
           />
-          <StudentTable students={students} onEdit={setEditingStudent} onDelete={handleDelete} />
+          <StudentTable students={students} loading={loading} onEdit={setEditingStudent} onDelete={handleDelete} />
         </section>
       </section>
     </main>

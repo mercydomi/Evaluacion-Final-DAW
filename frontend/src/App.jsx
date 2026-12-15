@@ -4,13 +4,23 @@ import StudentDashboard from './components/StudentDashboard'
 import './App.css'
 
 function App() {
-  const [view, setView] = useState('login')
+  const [token, setToken] = useState(() => localStorage.getItem('token'))
 
-  if (view === 'students') {
-    return <StudentDashboard onLogout={() => setView('login')} />
+  const handleLogin = (newToken) => {
+    localStorage.setItem('token', newToken)
+    setToken(newToken)
   }
 
-  return <AuthCard onAccess={() => setView('students')} />
+  const handleLogout = () => {
+    localStorage.removeItem('token')
+    setToken(null)
+  }
+
+  if (token) {
+    return <StudentDashboard onLogout={handleLogout} />
+  }
+
+  return <AuthCard onLogin={handleLogin} />
 }
 
 export default App

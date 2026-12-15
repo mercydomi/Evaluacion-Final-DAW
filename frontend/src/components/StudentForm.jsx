@@ -20,10 +20,12 @@ function StudentForm({ student, onSubmit, onCancel }) {
     setForm({ ...form, [event.target.name]: event.target.value })
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    onSubmit(form)
-    setForm(emptyStudent)
+    const saved = await onSubmit(form)
+    if (saved) {
+      setForm(emptyStudent)
+    }
   }
 
   return (

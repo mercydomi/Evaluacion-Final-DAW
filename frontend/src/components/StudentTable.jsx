@@ -1,4 +1,4 @@
-function StudentTable({ students, onEdit, onDelete }) {
+function StudentTable({ students, loading, onEdit, onDelete }) {
   return (
     <section className="panel table-panel">
       <div className="panel__heading">
@@ -19,7 +19,9 @@ function StudentTable({ students, onEdit, onDelete }) {
             </tr>
           </thead>
           <tbody>
-            {students.length === 0 ? (
+            {loading ? (
+              <tr><td className="empty-state" colSpan="6">Cargando estudiantes...</td></tr>
+            ) : students.length === 0 ? (
               <tr><td className="empty-state" colSpan="6">Aún no hay estudiantes registrados.</td></tr>
             ) : (
               students.map((student) => (

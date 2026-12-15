@@ -1,19 +1,35 @@
 import { useState } from 'react'
+import api, { getApiError } from '../api'
 
-function AuthCard({ onAccess }) {
+function AuthCard({ onLogin }) {
   const [mode, setMode] = useState('login')
   const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [form, setForm] = useState({ username: '', password: '' })
   const isLogin = mode === 'login'
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    if (isLogin) {
-      onAccess()
-      return
-    }
+    setError('')
+    setMessage('')
+    setLoading(true)
 
-    setMessage('Registro preparado para conectarse con el backend.')
-    setMode('login')
+    try {
+      if (isLogin) {
+        const response = await api.post('/login', form)
+        onLogin(response.data.token)
+      } else {
+        await api.post('/register', form)
+        setMessage('Usuario registrado correctamente. Ahora puedes iniciar sesión.')
+        setMode('login')
+        setForm({ username: form.username, password: '' })
+      }
+    } catch (requestError) {
+      setError(getApiError(requestError, isLogin ? 'No se pudo iniciar sesión.' : 'No se pudo registrar el usuario.'))
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -37,24 +53,25 @@ function AuthCard({ onAccess }) {
           </div>
 
           {message && <p className="form-message">{message}</p>}
+          {error && <p className="form-error">{error}</p>}
 
           <label className="field">
             <span>Usuario</span>
-            <input name="username" placeholder="Tu usuario" autoComplete="username" required />
+            <input name="username" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} placeholder="Tu usuario" autoComplete="username" required />
           </label>
 
           <label className="field">
             <span>Contraseña</span>
-            <input name="password" type="password" placeholder="Tu contraseña" autoComplete={isLogin ? 'current-password' : 'new-password'} minLength="6" required />
+            <input name="password" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="Tu contraseña" autoComplete={isLogin ? 'current-password' : 'new-password'} minLength="6" required />
           </label>
 
           <button className="button button--primary" type="submit">
-            {isLogin ? 'Ingresar al panel' : 'Registrarme'}
+            {loading ? 'Procesando...' : isLogin ? 'Ingresar al panel' : 'Registrarme'}
           </button>
 
           <p className="auth-switch">
             {isLogin ? '¿Aún no tienes una cuenta?' : '¿Ya tienes una cuenta?'}{' '}
-            <button type="button" onClick={() => { setMode(isLogin ? 'register' : 'login'); setMessage('') }}>
+            <button type="button" disabled={loading} onClick={() => { setMode(isLogin ? 'register' : 'login'); setMessage(''); setError('') }}>
               {isLogin ? 'Regístrate' : 'Inicia sesión'}
             </button>
           </p>
